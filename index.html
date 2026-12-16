@@ -1,1 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Atlas — Read Beyond Your Region</title>
 
+<!-- Leaflet: free, open-source map library (no API key needed) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --muted: #555;
+    --accent: #1f4e9c;
+    --border: #ddd6c8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header { max-width: 1400px; margin: 0 auto; padding: 1.25rem 1.25rem 0.5rem; }
+  header h1 { margin: 0; font-size: 1.9rem; }
+  header p { margin: 0.25rem 0 0; color: var(--muted); max-width: 60em; }
+  h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+  h3 { font-size: 1.05rem; margin: 0.4rem 0 0.1rem; }
+
+  .layout {
+    max-width: 1400px; margin: 0 auto; padding: 1rem 1.25rem 2rem;
+    display: grid; grid-template-columns: minmax(300px, 370px) 1fr; gap: 1.25rem;
+    align-items: start;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem;
+  }
+  .right { display: grid; gap: 1.25rem; }
+
+  /* ---------- Catalog panel ---------- */
+  .panel { position: sticky; top: 1rem; }
+  label.field { display: block; font-weight: 600; font-size: 0.9rem; margin: 0.6rem 0 0.2rem; }
+  input[type="search"], select {
+    width: 100%; padding: 0.5rem 0.6rem; font-size: 1rem;
+    border: 1px solid #999; border-radius: 6px; background: #fff;
+  }
+  .row { display: flex; gap: 0.5rem; align-items: center; margin: 0.8rem 0 0.5rem; flex-wrap: wrap; }
+  .row .count { margin-right: auto; font-weight: 600; }
+  #catalog {
+    list-style: none; margin: 0; padding: 0;
+    max-height: 62vh; overflow-y: auto; border-top: 1px solid var(--border);
+  }
+  #catalog li { border-bottom: 1px solid #eee; }
+  #catalog label { display: flex; gap: 0.6rem; padding: 0.5rem 0.25rem; cursor: pointer; }
+  #catalog label:hover { background: #f4f1ea; }
+  #catalog input { margin-top: 0.25rem; width: 1.1rem; height: 1.1rem; flex: none; }
+  #catalog small { color: var(--muted); }
+
+  button {
+    font: inherit; font-size: 0.9rem; cursor: pointer;
+    padding: 0.4rem 0.75rem; border-radius: 6px;
+    border: 1px solid var(--accent); background: #fff; color: var(--accent);
+  }
+  button:hover { background: #eaf0fa; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: #173d7a; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+  /* Region name "chip" — color is always paired with text */
+  .chip {
+    display: inline-block; font-size: 0.75rem; font-weight: 600;
+    color: #fff; padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap;
+  }
+
+  /* ---------- Map ---------- */
+  #map { height: 430px; border-radius: 8px; border: 1px solid var(--border); background: #e9eef2; }
+  .map-error { padding: 2rem; text-align: center; color: var(--muted); }
+  .legend { font-size: 0.9rem; color: var(--muted); margin: 0.5rem 0 0; }
+  .star-icon span {
+    display: block; font-size: 28px; line-height: 28px; text-align: center;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #000;
+  }
+
+  /* ---------- Region tally ---------- */
+  .tally { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .tally li {
+    font-size: 0.85rem; padding: 0.2rem 0.6rem; border-radius: 999px;
+    border: 2px solid var(--c); color: var(--text); background: #fff;
+  }
+  .tally li.on { background: var(--c); color: #fff; font-weight: 600; }
+
+  /* ---------- Suggestions ---------- */
+  .sug-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+  .sug {
+    border: 1px solid var(--border); border-top: 6px solid var(--c);
+    border-radius: 8px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.35rem;
+  }
+  .sug p { margin: 0; font-size: 0.92rem; }
+  .sug .by { color: var(--muted); }
+  .sug .hall { background: #f7f4ee; padding: 0.45rem 0.55rem; border-radius: 6px; }
+  .sug .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
+  .empty { color: var(--muted); }
+
+  footer { max-width: 1400px; margin: 0 auto; padding: 0 1.25rem 2rem; font-size: 0.85rem; color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { position: static; }
+    #catalog { max-height: 45vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Story Atlas</h1>
+  <p>Check off American books you've read and enjoyed. See where those stories happen on the map,
+     then discover books with a similar style and reading level from regions you haven't explored yet.</p>
+</header>
+
+<main class="layout">
+  <!-- STEP 1: pick books -->
+  <section class="card panel" aria-labelledby="pick-h">
+    <h2 id="pick-h">1. Books I've read and liked</h2>
+    <label class="field" for="search">Search by title or author</label>
+    <input id="search" type="search" placeholder="e.g. Steinbeck, Mockingbird">
+    <label class="field" for="regionFilter">Show region</label>
+    <select id="regionFilter"><option value="">All regions</option></select>
+
+    <div class="row">
+      <span class="count" id="selCount" aria-live="polite">0 selected</span>
+      <button id="sampleBtn" type="button">Try a sample</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+    <ul id="catalog" aria-label="Book catalog"></ul>
+  </section>
+
+  <div class="right">
+    <!-- STEP 2: map -->
+    <section class="card" aria-labelledby="map-h">
+      <h2 id="map-h">2. Where my stories happen</h2>
+      <div id="map" role="region" aria-label="Map of story settings"></div>
+      <p class="legend"><strong>●</strong> = a book you read &nbsp;&nbsp; <strong>★</strong> = a suggestion &nbsp;&nbsp; (colors match the region names below)</p>
+      <div id="tally"></div>
+    </section>
+
+    <!-- STEP 3: suggestions -->
+    <section class="card" aria-labelledby="sug-h">
+      <h2 id="sug-h">3. Try a new region</h2>
+      <p id="sugIntro" aria-live="polite"></p>
+      <div id="suggestions" class="sug-grid"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Reading levels are rough estimates for grades 9–12 (Accessible / Moderate / Challenging). Some titles include mature themes,
+  so check your school's guidelines. Nothing you check is saved or sent anywhere.
+  Teachers: edit the <code>BOOKS</code> list inside this file to add or change titles.
+</footer>
+
+<script>
+/* =========================================================
+   DATA — Regions, style tags, and the book catalog.
+   Teachers can edit these lists freely.
+   ========================================================= */
+
+const REGIONS = {
+  newengland:  { name: "New England",                 color: "#1f4e9c",
+    hallmarks: "Puritan roots, rocky coasts and close-knit towns, hard winters, and characters wrestling quietly with conscience and duty." },
+  midatlantic: { name: "New York & Mid-Atlantic",     color: "#6a3d9a",
+    hallmarks: "Big-city energy, immigrant neighborhoods, ambition and social class, and the gap between old money and new dreams." },
+  south:       { name: "The Deep South",              color: "#b2182b",
+    hallmarks: "Family memory, race and the legacy of slavery, rich spoken voices, heat and rivers, and small towns full of tension and secrets." },
+  appalachia:  { name: "Appalachia & the Ozarks",     color: "#7a4a12",
+    hallmarks: "Mountain communities, fierce family loyalty, poverty and pride, storytelling traditions, and deep ties to the land." },
+  midwest:     { name: "The Midwest",                 color: "#2e6b30",
+    hallmarks: "Small towns and industrial cities, the Great Migration north, quiet endurance, and searching for meaning in ordinary lives." },
+  plains:      { name: "Great Plains & Mountain West", color: "#a35400",
+    hallmarks: "Wide-open land and big sky, homesteading and the frontier, Native nations, isolation, and self-reliance against weather and distance." },
+  southwest:   { name: "Texas & the Southwest",       color: "#a8326e",
+    hallmarks: "Desert and borderlands, Mexican American and Native traditions, ranches and cowboys, spirituality, and more than one language." },
+  california:  { name: "California",                  color: "#00707a",
+    hallmarks: "Dreams of a better life, migrant farmworkers, immigrant families, coast and Central Valley, and reinvention and its costs." },
+  northwest:   { name: "Pacific Northwest",           color: "#3d5a6c",
+    hallmarks: "Rain, forests and islands, logging and fishing towns, Native and Japanese American histories, and a sense of isolation." },
+  akhi:        { name: "Alaska & Hawaiʻi",            color: "#5c4d00",
+    hallmarks: "Arctic wilderness and Pacific islands, Indigenous cultures and legends, wartime and colonial history, and life far from the mainland." }
+};
+
+// Style tags: short key → label shown to students
+const TAGS = {
+  coming:     "Coming-of-age",
+  family:     "Family",
+  justice:    "Justice & inequality",
+  historical: "Historical",
+  adventure:  "Adventure & journey",
+  lyrical:    "Lyrical writing",
+  humor:      "Humor",
+  dark:       "Dark & gothic",
+  mystery:    "Mystery & suspense",
+  nature:     "Land & nature",
+  smalltown:  "Small-town life",
+  identity:   "Culture & identity",
+  structure:  "Unusual structure",
+  magical:    "Magical or speculative",
+  friendship: "Friendship",
+  love:       "Love & relationships"
+};
+
+const LEVELS = { 1: "Accessible", 2: "Moderate", 3: "Challenging" };
+
+// level: 1 Accessible, 2 Moderate, 3 Challenging (approximate, for grades 9–12)
+const BOOKS = [
+  // ---- New England ----
+  { title: "The Scarlet Letter", author: "Nathaniel Hawthorne", year: 1850, form: "Novel", region: "newengland", level: 3,
+    place: "Boston, Massachusetts (1640s)", lat: 42.36, lng: -71.06, tags: ["historical","dark","justice","smalltown"] },
+  { title: "Little Women", author: "Louisa May Alcott", year: 1868, form: "Novel", region: "newengland", level: 2,
+    place: "Concord, Massachusetts", lat: 42.46, lng: -71.35, tags: ["family","coming","historical","friendship"] },
+  { title: "Ethan Frome", author: "Edith Wharton", year: 1911, form: "Novella", region: "newengland", level: 2,
+    place: "Starkfield (fictional), western Massachusetts", lat: 42.45, lng: -73.25, tags: ["dark","smalltown","nature","love"] },
+  { title: "A Separate Peace", author: "John Knowles", year: 1959, form: "Novel", region: "newengland", level: 2,
+    place: "Devon School (based on Exeter), New Hampshire", lat: 42.98, lng: -70.95, tags: ["coming","friendship","historical","dark"] },
+  { title: "Moby-Dick", author: "Herman Melville", year: 1851, form: "Novel", region: "newengland", level: 3,
+    place: "Nantucket, Massachusetts, and the open sea", lat: 41.28, lng: -70.10, tags: ["adventure","nature","structure","dark"] },
+  { title: "We Have Always Lived in the Castle", author: "Shirley Jackson", year: 1962, form: "Novel", region: "newengland", level: 2,
+    place: "A small Vermont village", lat: 42.88, lng: -73.20, tags: ["dark","mystery","family","smalltown"] },
+  { title: "Olive Kitteridge", author: "Elizabeth Strout", year: 2008, form: "Linked stories", region: "newengland", level: 2,
+    place: "Crosby (fictional), coastal Maine", lat: 43.91, lng: -69.82, tags: ["smalltown","family","structure"] },
+
+  // ---- New York & Mid-Atlantic ----
+  { title: "The Great Gatsby", author: "F. Scott Fitzgerald", year: 1925, form: "Novel", region: "midatlantic", level: 2,
+    place: "West Egg, Long Island, New York", lat: 40.83, lng: -73.70, tags: ["historical","dark","justice","love"] },
+  { title: "A Tree Grows in Brooklyn", author: "Betty Smith", year: 1943, form: "Novel", region: "midatlantic", level: 2,
+    place: "Williamsburg, Brooklyn, New York", lat: 40.71, lng: -73.96, tags: ["coming","family","historical","justice"] },
+  { title: "The Catcher in the Rye", author: "J. D. Salinger", year: 1951, form: "Novel", region: "midatlantic", level: 2,
+    place: "Manhattan, New York City", lat: 40.78, lng: -73.97, tags: ["coming","humor"] },
+  { title: "Speak", author: "Laurie Halse Anderson", year: 1999, form: "Novel", region: "midatlantic", level: 1,
+    place: "Suburbs of Syracuse, New York", lat: 43.05, lng: -76.15, tags: ["coming","justice","friendship"] },
+  { title: "The Age of Innocence", author: "Edith Wharton", year: 1920, form: "Novel", region: "midatlantic", level: 3,
+    place: "High society New York City (1870s)", lat: 40.74, lng: -73.99, tags: ["historical","family","love"] },
+  { title: "Fences", author: "August Wilson", year: 1985, form: "Play", region: "midatlantic", level: 1,
+    place: "Hill District, Pittsburgh, Pennsylvania", lat: 40.44, lng: -79.98, tags: ["family","justice","historical"] },
+  { title: "The Legend of Sleepy Hollow", author: "Washington Irving", year: 1820, form: "Short story", region: "midatlantic", level: 2,
+    place: "Sleepy Hollow (Tarrytown), New York", lat: 41.08, lng: -73.86, tags: ["dark","humor","smalltown","magical"] },
+  { title: "Another Brooklyn", author: "Jacqueline Woodson", year: 2016, form: "Novel", region: "midatlantic", level: 1,
+    place: "Bushwick, Brooklyn, New York", lat: 40.69, lng: -73.92, tags: ["coming","friendship","lyrical"] },
+
+  // ---- The Deep South ----
+  { title: "To Kill a Mockingbird", author: "Harper Lee", year: 1960, form: "Novel", region: "south", level: 2,
+    place: "Maycomb (based on Monroeville), Alabama", lat: 31.53, lng: -87.32, tags: ["coming","justice","smalltown","family"] },
+  { title: "Adventures of Huckleberry Finn", author: "Mark Twain", year: 1884, form: "Novel", region: "south", level: 2,
+    place: "Down the Mississippi River into Arkansas", lat: 34.0, lng: -91.1, tags: ["adventure","humor","justice","friendship"] },
+  { title: "Their Eyes Were Watching God", author: "Zora Neale Hurston", year: 1937, form: "Novel", region: "south", level: 2,
+    place: "Eatonville, Florida", lat: 28.61, lng: -81.39, tags: ["love","identity","lyrical","smalltown"] },
+  { title: "The Color Purple", author: "Alice Walker", year: 1982, form: "Novel", region: "south", level: 2,
+    place: "Rural Georgia", lat: 32.8, lng: -83.6, tags: ["family","justice","structure"] },
+  { title: "A Lesson Before Dying", author: "Ernest J. Gaines", year: 1993, form: "Novel", region: "south", level: 2,
+    place: "Bayonne (fictional), Louisiana", lat: 30.70, lng: -91.44, tags: ["justice","historical","smalltown"] },
+  { title: "The Sound and the Fury", author: "William Faulkner", year: 1929, form: "Novel", region: "south", level: 3,
+    place: "Jefferson (based on Oxford), Mississippi", lat: 34.37, lng: -89.52, tags: ["family","structure","dark"] },
+  { title: "Roll of Thunder, Hear My Cry", author: "Mildred D. Taylor", year: 1976, form: "Novel", region: "south", level: 1,
+    place: "Rural Mississippi (1930s)", lat: 33.2, lng: -90.2, tags: ["family","justice","historical","coming"] },
+  { title: "Salvage the Bones", author: "Jesmyn Ward", year: 2011, form: "Novel", region: "south", level: 3,
+    place: "Bois Sauvage (fictional), Mississippi Gulf Coast", lat: 30.37, lng: -89.09, tags: ["family","lyrical","nature","coming"] },
+  { title: "A Streetcar Named Desire", author: "Tennessee Williams", year: 1947, form: "Play", region: "south", level: 2,
+    place: "New Orleans, Louisiana", lat: 29.96, lng: -90.06, tags: ["dark","family","love"] },
+  { title: "The Secret Life of Bees", author: "Sue Monk Kidd", year: 2002, form: "Novel", region: "south", level: 1,
+    place: "Tiburon (fictional), South Carolina", lat: 33.9, lng: -81.0, tags: ["coming","family","justice","historical"] },
+  { title: "Dear Martin", author: "Nic Stone", year: 2017, form: "Novel", region: "south", level: 1,
+    place: "Atlanta, Georgia", lat: 33.75, lng: -84.39, tags: ["justice","coming","structure"] },
+
+  // ---- Appalachia & the Ozarks ----
+  { title: "Where the Red Fern Grows", author: "Wilson Rawls", year: 1961, form: "Novel", region: "appalachia", level: 1,
+    place: "Ozark Mountains, Oklahoma", lat: 35.9, lng: -94.8, tags: ["adventure","nature","coming","family"] },
+  { title: "Winter's Bone", author: "Daniel Woodrell", year: 2006, form: "Novel", region: "appalachia", level: 2,
+    place: "Ozark Mountains, Missouri", lat: 36.75, lng: -92.5, tags: ["mystery","family","dark","nature"] },
+  { title: "Demon Copperhead", author: "Barbara Kingsolver", year: 2022, form: "Novel", region: "appalachia", level: 2,
+    place: "Lee County, Virginia", lat: 36.70, lng: -83.10, tags: ["coming","justice","humor"] },
+  { title: "Cold Mountain", author: "Charles Frazier", year: 1997, form: "Novel", region: "appalachia", level: 3,
+    place: "Blue Ridge Mountains, North Carolina", lat: 35.43, lng: -82.97, tags: ["historical","adventure","love","nature"] },
+  { title: "Christy", author: "Catherine Marshall", year: 1967, form: "Novel", region: "appalachia", level: 1,
+    place: "Cutter Gap (fictional), Smoky Mountains, Tennessee", lat: 35.7, lng: -83.5, tags: ["historical","coming","smalltown"] },
+  { title: "Look Homeward, Angel", author: "Thomas Wolfe", year: 1929, form: "Novel", region: "appalachia", level: 3,
+    place: "Altamont (based on Asheville), North Carolina", lat: 35.60, lng: -82.55, tags: ["coming","family","lyrical"] },
+  { title: "Prodigal Summer", author: "Barbara Kingsolver", year: 2000, form: "Novel", region: "appalachia", level: 2,
+    place: "A mountain farm county in southern Appalachia", lat: 36.7, lng: -82.3, tags: ["nature","love","structure"] },
+
+  // ---- The Midwest ----
+  { title: "The Adventures of Tom Sawyer", author: "Mark Twain", year: 1876, form: "Novel", region: "midwest", level: 1,
+    place: "St. Petersburg (based on Hannibal), Missouri", lat: 39.71, lng: -91.36, tags: ["adventure","humor","coming","smalltown"] },
+  { title: "The House on Mango Street", author: "Sandra Cisneros", year: 1984, form: "Vignettes", region: "midwest", level: 1,
+    place: "Chicago, Illinois", lat: 41.85, lng: -87.66, tags: ["coming","identity","lyrical","structure"] },
+  { title: "Native Son", author: "Richard Wright", year: 1940, form: "Novel", region: "midwest", level: 3,
+    place: "South Side, Chicago, Illinois", lat: 41.80, lng: -87.62, tags: ["justice","dark","historical"] },
+  { title: "A Raisin in the Sun", author: "Lorraine Hansberry", year: 1959, form: "Play", region: "midwest", level: 1,
+    place: "South Side, Chicago, Illinois", lat: 41.77, lng: -87.58, tags: ["family","justice","identity"] },
+  { title: "Winesburg, Ohio", author: "Sherwood Anderson", year: 1919, form: "Linked stories", region: "midwest", level: 2,
+    place: "Winesburg (based on Clyde), Ohio", lat: 41.30, lng: -82.98, tags: ["smalltown","structure","coming"] },
+  { title: "Beloved", author: "Toni Morrison", year: 1987, form: "Novel", region: "midwest", level: 3,
+    place: "Outside Cincinnati, Ohio (1870s)", lat: 39.10, lng: -84.51, tags: ["historical","magical","dark","family"] },
+  { title: "The Bluest Eye", author: "Toni Morrison", year: 1970, form: "Novel", region: "midwest", level: 3,
+    place: "Lorain, Ohio", lat: 41.45, lng: -82.18, tags: ["coming","justice","identity","lyrical"] },
+  { title: "Gilead", author: "Marilynne Robinson", year: 2004, form: "Novel", region: "midwest", level: 3,
+    place: "Gilead (fictional), Iowa", lat: 40.89, lng: -95.67, tags: ["family","lyrical","structure","smalltown"] },
+
+  // ---- Great Plains & Mountain West ----
+  { title: "My Ántonia", author: "Willa Cather", year: 1918, form: "Novel", region: "plains", level: 2,
+    place: "Black Hawk (based on Red Cloud), Nebraska", lat: 40.09, lng: -98.52, tags: ["historical","identity","nature","coming"] },
+  { title: "O Pioneers!", author: "Willa Cather", year: 1913, form: "Novel", region: "plains", level: 2,
+    place: "Nebraska prairie", lat: 40.9, lng: -97.6, tags: ["historical","nature","family","love"] },
+  { title: "Shane", author: "Jack Schaefer", year: 1949, form: "Novel", region: "plains", level: 1,
+    place: "Wyoming Territory", lat: 44.35, lng: -106.7, tags: ["adventure","historical","coming"] },
+  { title: "A River Runs Through It", author: "Norman Maclean", year: 1976, form: "Novella", region: "plains", level: 2,
+    place: "Missoula, Montana", lat: 46.87, lng: -114.0, tags: ["family","nature","lyrical"] },
+  { title: "Plainsong", author: "Kent Haruf", year: 1999, form: "Novel", region: "plains", level: 2,
+    place: "Holt (fictional), eastern Colorado", lat: 40.3, lng: -102.5, tags: ["smalltown","family","structure"] },
+  { title: "The Round House", author: "Louise Erdrich", year: 2012, form: "Novel", region: "plains", level: 2,
+    place: "Ojibwe reservation, North Dakota", lat: 48.85, lng: -99.75, tags: ["mystery","coming","justice","identity"] },
+  { title: "The Outsiders", author: "S. E. Hinton", year: 1967, form: "Novel", region: "plains", level: 1,
+    place: "Tulsa, Oklahoma", lat: 36.15, lng: -95.99, tags: ["coming","friendship","justice"] },
+  { title: "Winter in the Blood", author: "James Welch", year: 1974, form: "Novel", region: "plains", level: 3,
+    place: "Fort Belknap Reservation, Montana", lat: 48.4, lng: -108.7, tags: ["identity","nature","dark","structure"] },
+
+  // ---- Texas & the Southwest ----
+  { title: "Bless Me, Ultima", author: "Rudolfo Anaya", year: 1972, form: "Novel", region: "southwest", level: 2,
+    place: "Guadalupe (based on Santa Rosa), New Mexico", lat: 34.94, lng: -104.68, tags: ["coming","magical","identity","nature"] },
+  { title: "Ceremony", author: "Leslie Marmon Silko", year: 1977, form: "Novel", region: "southwest", level: 3,
+    place: "Laguna Pueblo, New Mexico", lat: 35.04, lng: -107.39, tags: ["identity","structure","nature","magical"] },
+  { title: "The Bean Trees", author: "Barbara Kingsolver", year: 1988, form: "Novel", region: "southwest", level: 1,
+    place: "Tucson, Arizona", lat: 32.22, lng: -110.97, tags: ["friendship","humor","adventure","family"] },
+  { title: "All the Pretty Horses", author: "Cormac McCarthy", year: 1992, form: "Novel", region: "southwest", level: 3,
+    place: "West Texas and northern Mexico", lat: 31.46, lng: -100.44, tags: ["adventure","lyrical","coming","love"] },
+  { title: "Old Yeller", author: "Fred Gipson", year: 1956, form: "Novel", region: "southwest", level: 1,
+    place: "Texas Hill Country", lat: 30.3, lng: -98.9, tags: ["adventure","family","nature","coming"] },
+  { title: "Lonesome Dove", author: "Larry McMurtry", year: 1985, form: "Novel", region: "southwest", level: 3,
+    place: "Lonesome Dove (fictional), South Texas, on a trail drive north", lat: 28.0, lng: -100.2, tags: ["adventure","historical","friendship","humor"] },
+  { title: "...And the Earth Did Not Devour Him", author: "Tomás Rivera", year: 1971, form: "Vignettes", region: "southwest", level: 2,
+    place: "Migrant farmworker communities, South Texas", lat: 28.68, lng: -99.30, tags: ["justice","identity","structure","family"] },
+  { title: "Aristotle and Dante Discover the Secrets of the Universe", author: "Benjamin Alire Sáenz", year: 2012, form: "Novel", region: "southwest", level: 1,
+    place: "El Paso, Texas", lat: 31.76, lng: -106.49, tags: ["coming","friendship","identity","love"] },
+
+  // ---- California ----
+  { title: "The Grapes of Wrath", author: "John Steinbeck", year: 1939, form: "Novel", region: "california", level: 3,
+    place: "Route 66 from Oklahoma to California's Central Valley", lat: 36.74, lng: -119.79, tags: ["justice","family","historical","adventure"] },
+  { title: "Of Mice and Men", author: "John Steinbeck", year: 1937, form: "Novella", region: "california", level: 1,
+    place: "Ranch near Soledad, California", lat: 36.42, lng: -121.33, tags: ["friendship","dark","justice"] },
+  { title: "East of Eden", author: "John Steinbeck", year: 1952, form: "Novel", region: "california", level: 3,
+    place: "Salinas Valley, California", lat: 36.68, lng: -121.66, tags: ["family","historical","dark"] },
+  { title: "Cannery Row", author: "John Steinbeck", year: 1945, form: "Novel", region: "california", level: 2,
+    place: "Monterey, California", lat: 36.61, lng: -121.90, tags: ["humor","friendship","smalltown"] },
+  { title: "The Joy Luck Club", author: "Amy Tan", year: 1989, form: "Linked stories", region: "california", level: 2,
+    place: "San Francisco, California", lat: 37.79, lng: -122.41, tags: ["family","identity","structure"] },
+  { title: "American Born Chinese", author: "Gene Luen Yang", year: 2006, form: "Graphic novel", region: "california", level: 1,
+    place: "San Francisco Bay Area suburbs", lat: 37.55, lng: -122.0, tags: ["identity","humor","magical","coming"] },
+  { title: "Under the Feet of Jesus", author: "Helena María Viramontes", year: 1995, form: "Novel", region: "california", level: 2,
+    place: "Farm fields of California's Central Valley", lat: 36.33, lng: -119.29, tags: ["justice","identity","lyrical","family"] },
+  { title: "Parable of the Sower", author: "Octavia E. Butler", year: 1993, form: "Novel", region: "california", level: 2,
+    place: "Robledo (fictional), near Los Angeles", lat: 34.05, lng: -117.9, tags: ["magical","adventure","justice","coming"] },
+
+  // ---- Pacific Northwest ----
+  { title: "The Absolutely True Diary of a Part-Time Indian", author: "Sherman Alexie", year: 2007, form: "Novel", region: "northwest", level: 1,
+    place: "Spokane Indian Reservation, Washington", lat: 47.90, lng: -117.98, tags: ["coming","humor","identity","friendship"] },
+  { title: "Snow Falling on Cedars", author: "David Guterson", year: 1994, form: "Novel", region: "northwest", level: 2,
+    place: "San Piedro Island (fictional), Puget Sound, Washington", lat: 48.55, lng: -123.0, tags: ["mystery","historical","love","justice"] },
+  { title: "One Flew Over the Cuckoo's Nest", author: "Ken Kesey", year: 1962, form: "Novel", region: "northwest", level: 2,
+    place: "A psychiatric hospital in Oregon", lat: 44.94, lng: -123.03, tags: ["justice","dark","humor"] },
+  { title: "Sometimes a Great Notion", author: "Ken Kesey", year: 1964, form: "Novel", region: "northwest", level: 3,
+    place: "Wakonda (fictional), Oregon coast", lat: 44.6, lng: -123.9, tags: ["family","nature","structure"] },
+  { title: "Hotel on the Corner of Bitter and Sweet", author: "Jamie Ford", year: 2009, form: "Novel", region: "northwest", level: 1,
+    place: "Seattle, Washington", lat: 47.60, lng: -122.33, tags: ["historical","love","identity","justice"] },
+  { title: "Housekeeping", author: "Marilynne Robinson", year: 1980, form: "Novel", region: "northwest", level: 3,
+    place: "Fingerbone (fictional), northern Idaho", lat: 48.27, lng: -116.55, tags: ["family","lyrical","nature","coming"] },
+
+  // ---- Alaska & Hawaiʻi ----
+  { title: "The Snow Child", author: "Eowyn Ivey", year: 2012, form: "Novel", region: "akhi", level: 2,
+    place: "Wolverine River valley, Alaska (1920)", lat: 61.6, lng: -149.1, tags: ["magical","nature","family","historical"] },
+  { title: "Two Old Women", author: "Velma Wallis", year: 1993, form: "Novella (legend)", region: "akhi", level: 1,
+    place: "Yukon Flats, Alaska", lat: 66.5, lng: -145.0, tags: ["adventure","nature","identity","friendship"] },
+  { title: "Moloka'i", author: "Alan Brennert", year: 2003, form: "Novel", region: "akhi", level: 2,
+    place: "Kalaupapa, Molokaʻi, Hawaiʻi", lat: 21.18, lng: -156.98, tags: ["historical","justice","coming","family"] },
+  { title: "Under the Blood-Red Sun", author: "Graham Salisbury", year: 1994, form: "Novel", region: "akhi", level: 1,
+    place: "Oʻahu, Hawaiʻi (1941)", lat: 21.40, lng: -157.95, tags: ["historical","friendship","identity","coming"] }
+].map((book, i) => ({ ...book, id: i }));   // give every book a number id
+
+// Sample reader: someone who only reads Southern books
+const SAMPLE_TITLES = ["To Kill a Mockingbird", "The Secret Life of Bees", "Their Eyes Were Watching God"];
+
+/* =========================================================
+   STATE — what's checked (only in memory; never saved)
+   ========================================================= */
+const selected = new Set();   // ids of books the student checked
+const altIndex = {};          // region key → which suggestion to show for that region
+
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+function chip(regionKey) {
+  const r = REGIONS[regionKey];
+  return `<span class="chip" style="background:${r.color}">${r.name}</span>`;
+}
+
+// How similar two books are: shared style tags (0–1), minus a bit per reading-level step apart
+function similarity(a, b) {
+  const shared = a.tags.filter(t => b.tags.includes(t));
+  const union = new Set([...a.tags, ...b.tags]).size;
+  const score = shared.length / union - 0.15 * Math.abs(a.level - b.level);
+  return { score, shared };
+}
+
+function levelText(book, match) {
+  const diff = book.level - match.level;
+  const name = LEVELS[book.level];
+  if (diff === 0)  return `Same reading level (${name}).`;
+  if (diff === 1)  return `A step more challenging (${name}).`;
+  if (diff === -1) return `A step easier (${name}).`;
+  return diff > 0 ? `Much more challenging (${name}).` : `Much easier (${name}).`;
+}
+
+/* =========================================================
+   SUGGESTIONS
+   For each region the student hasn't read, rank its books by
+   how closely they match ANY book the student liked.
+   ========================================================= */
+function getSuggestions() {
+  const read = [...selected].map(id => BOOKS[id]);
+  if (read.length === 0) return { read, groups: [], coveredAll: false };
+
+  const readRegions = new Set(read.map(b => b.region));
+  const coveredAll = readRegions.size === Object.keys(REGIONS).length;
+  const byRegion = {};
+
+  BOOKS.forEach(candidate => {
+    if (selected.has(candidate.id)) return;
+    if (!coveredAll && readRegions.has(candidate.region)) return;   // only NEW regions
+
+    let best = null;
+    read.forEach(liked => {
+      const s = similarity(candidate, liked);
+      if (!best || s.score > best.score) best = { ...s, match: liked };
+    });
+    (byRegion[candidate.region] ||= []).push({ book: candidate, ...best });
+  });
+
+  const groups = Object.entries(byRegion).map(([region, picks]) => {
+    picks.sort((a, b) => b.score - a.score);
+    return { region, picks };
+  });
+  groups.sort((a, b) => b.picks[0].score - a.picks[0].score);   // best regions first
+  return { read, groups, coveredAll };
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+function renderCatalog() {
+  const q = $("search").value.trim().toLowerCase();
+  const rf = $("regionFilter").value;
+  const list = BOOKS
+    .filter(b => (!rf || b.region === rf) && (!q || (b.title + " " + b.author).toLowerCase().includes(q)))
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  $("catalog").innerHTML = list.length
+    ? list.map(b => `
+      <li><label>
+        <input type="checkbox" data-id="${b.id}" ${selected.has(b.id) ? "checked" : ""}>
+        <span><strong>${b.title}</strong><br>
+          <small>${b.author} · ${b.year}</small> ${chip(b.region)}</span>
+      </label></li>`).join("")
+    : `<li class="empty" style="padding:.75rem">No books match. Try a different search.</li>`;
+}
+
+function renderTally(read) {
+  const counts = {};
+  read.forEach(b => counts[b.region] = (counts[b.region] || 0) + 1);
+  const explored = Object.keys(counts).length;
+  const total = Object.keys(REGIONS).length;
+  $("tally").innerHTML = `
+    <p style="margin:.75rem 0 0"><strong>You've explored ${explored} of ${total} regions.</strong></p>
+    <ul class="tally">
+      ${Object.entries(REGIONS).map(([k, r]) => `
+        <li class="${counts[k] ? "on" : ""}" style="--c:${r.color}">
+          ${counts[k] ? "✓ " : ""}${r.name}${counts[k] ? ` (${counts[k]})` : ""}
+        </li>`).join("")}
+    </ul>`;
+}
+
+function renderSuggestions({ read, groups, coveredAll }) {
+  const intro = $("sugIntro");
+  const box = $("suggestions");
+
+  if (read.length === 0) {
+    intro.textContent = "Check off at least one book you enjoyed (or click “Try a sample”) to see suggestions.";
+    box.innerHTML = "";
+    return [];
+  }
+  intro.textContent = coveredAll
+    ? "Wow, you've read from every region! Here are more close matches from anywhere."
+    : `Here's the best match from each of the ${groups.length} regions you haven't read yet, closest matches first.`;
+
+  const shown = [];
+  box.innerHTML = groups.map(({ region, picks }) => {
+    const p = picks[(altIndex[region] || 0) % picks.length];
+    shown.push(p.book);
+    const r = REGIONS[region];
+    const why = p.shared.length
+      ? `Like <em>${p.match.title}</em>, it shares: ${p.shared.map(t => TAGS[t]).join(" · ")}.`
+      : `It's a different flavor from <em>${p.match.title}</em>, which makes it a good stretch pick.`;
+    return `
+      <article class="sug" style="--c:${r.color}">
+        <div>${chip(region)}</div>
+        <h3>${p.book.title}</h3>
+        <p class="by">${p.book.author}, ${p.book.year} · ${p.book.form}</p>
+        <p><strong>Setting:</strong> ${p.book.place}</p>
+        <p><strong>Why this book?</strong> ${why} ${levelText(p.book, p.match)}</p>
+        <p class="hall"><strong>Taste of ${r.name}:</strong> ${r.hallmarks}</p>
+        <div class="actions">
+          <button type="button" data-act="map" data-id="${p.book.id}">Show on map</button>
+          ${picks.length > 1 ? `<button type="button" data-act="alt" data-region="${region}">Another pick (${picks.length} total)</button>` : ""}
+          <button type="button" class="primary" data-act="add" data-id="${p.book.id}">I've read this</button>
+        </div>
+      </article>`;
+  }).join("");
+  return shown;
+}
+
+/* =========================================================
+   MAP (Leaflet). If it can't load, the rest still works.
+   ========================================================= */
+let map = null, layer = null;
+const markers = {};
+
+function initMap() {
+  if (typeof L === "undefined") {
+    $("map").innerHTML = `<p class="map-error">The map couldn't load (are you offline?). Your book lists and suggestions still work.</p>`;
+    return;
+  }
+  map = L.map("map", { scrollWheelZoom: false }).setView([39.5, -98.5], 4);
+  // Free OpenStreetMap background (no API key; credit line required)
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19
+  }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+}
+
+function popupHtml(b, label) {
+  return `<strong>${b.title}</strong><br>${b.author}<br><em>${b.place}</em><br>${chip(b.region)} <small>${label}</small>`;
+}
+
+function renderMap(read, suggested) {
+  if (!map) return;
+  layer.clearLayers();
+  Object.keys(markers).forEach(k => delete markers[k]);
+
+  read.forEach(b => {
+    markers[b.id] = L.circleMarker([b.lat, b.lng], {
+      radius: 9, color: "#fff", weight: 2, fillColor: REGIONS[b.region].color, fillOpacity: 1
+    }).bindPopup(popupHtml(b, "You read this")).addTo(layer);
+  });
+
+  suggested.forEach(b => {
+    const icon = L.divIcon({
+      className: "star-icon",
+      html: `<span style="color:${REGIONS[b.region].color}">★</span>`,
+      iconSize: [28, 28], iconAnchor: [14, 14]
+    });
+    markers[b.id] = L.marker([b.lat, b.lng], { icon, title: b.title + " (suggestion)", alt: b.title })
+      .bindPopup(popupHtml(b, "Suggestion")).addTo(layer);
+  });
+
+  const points = [...read, ...suggested].map(b => [b.lat, b.lng]);
+  if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 6 });
+  else map.setView([39.5, -98.5], 4);
+}
+
+/* =========================================================
+   UPDATE EVERYTHING after any change
+   ========================================================= */
+function update() {
+  const n = selected.size;
+  $("selCount").textContent = `${n} selected`;
+  const result = getSuggestions();
+  renderTally(result.read);
+  const shown = renderSuggestions(result);
+  renderMap(result.read, shown);
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+$("catalog").addEventListener("change", e => {
+  if (!e.target.dataset.id) return;
+  const id = Number(e.target.dataset.id);
+  e.target.checked ? selected.add(id) : selected.delete(id);
+  update();
+});
+
+$("search").addEventListener("input", renderCatalog);
+$("regionFilter").addEventListener("change", renderCatalog);
+
+$("sampleBtn").addEventListener("click", () => {
+  selected.clear();
+  BOOKS.filter(b => SAMPLE_TITLES.includes(b.title)).forEach(b => selected.add(b.id));
+  renderCatalog(); update();
+});
+
+$("clearBtn").addEventListener("click", () => {
+  selected.clear();
+  Object.keys(altIndex).forEach(k => delete altIndex[k]);
+  renderCatalog(); update();
+});
+
+$("suggestions").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const act = btn.dataset.act;
+
+  if (act === "map") {
+    const m = markers[btn.dataset.id];
+    if (m) {
+      map.setView(m.getLatLng(), 6);
+      m.openPopup();
+      $("map").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  } else if (act === "alt") {
+    const region = btn.dataset.region;
+    altIndex[region] = (altIndex[region] || 0) + 1;
+    update();
+  } else if (act === "add") {
+    selected.add(Number(btn.dataset.id));
+    renderCatalog(); update();
+  }
+});
+
+/* =========================================================
+   START
+   ========================================================= */
+Object.entries(REGIONS).forEach(([k, r]) => {
+  $("regionFilter").insertAdjacentHTML("beforeend", `<option value="${k}">${r.name}</option>`);
+});
+initMap();
+renderCatalog();
+update();
+</script>
+</body>
+</html>
