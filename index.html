@@ -107,6 +107,17 @@
   .sug .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
   .empty { color: var(--muted); }
 
+  /* Category buttons and badges */
+  .modes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.4rem; }
+  .modes button { border-radius: 999px; padding: 0.45rem 0.9rem; font-size: 0.95rem; }
+  .modes button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .mode-help { margin: 0.2rem 0 0.6rem; color: var(--muted); font-size: 0.92rem; }
+  .badge {
+    display: inline-block; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+    padding: 0.1rem 0.45rem; border-radius: 999px; background: #f1ecdf; color: #3a3326; border: 1px solid #d8cfb8;
+  }
+  #catalog .badge { padding: 0 0.3rem; }
+
   footer { max-width: 1400px; margin: 0 auto; padding: 0 1.25rem 2rem; font-size: 0.85rem; color: var(--muted); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
@@ -154,6 +165,13 @@
     <!-- STEP 3: suggestions -->
     <section class="card" aria-labelledby="sug-h">
       <h2 id="sug-h">3. Try a new region</h2>
+      <div class="modes" role="group" aria-label="Kind of suggestion">
+        <button type="button" data-mode="best" aria-pressed="true">Best matches</button>
+        <button type="button" data-mode="hidden" aria-pressed="false">💎 Hidden Treasures</button>
+        <button type="button" data-mode="page" aria-pressed="false">⚡ Page-Turners</button>
+        <button type="button" data-mode="next" aria-pressed="false">🎓 Next Level</button>
+      </div>
+      <p class="mode-help" id="modeHelp"></p>
       <p id="sugIntro" aria-live="polite"></p>
       <div id="suggestions" class="sug-grid"></div>
     </section>
@@ -161,9 +179,10 @@
 </main>
 
 <footer>
-  Reading levels are rough estimates for grades 9–12 (Accessible / Moderate / Challenging). Some titles include mature themes,
+  Reading levels are rough estimates for grades 9–12 (Accessible / Moderate / Challenging / Advanced).
+  💎 Hidden Treasures, ⚡ Page-Turners, and 🎓 Next Level picks are marked in each region. Some titles include mature themes,
   so check your school's guidelines. Nothing you check is saved or sent anywhere.
-  Teachers: edit the <code>BOOKS</code> list inside this file to add or change titles.
+  Teachers: edit the <code>BOOKS</code> and <code>CATEGORIES</code> lists inside this file to add or change titles.
 </footer>
 
 <script>
@@ -215,9 +234,61 @@ const TAGS = {
   love:       "Love & relationships"
 };
 
-const LEVELS = { 1: "Accessible", 2: "Moderate", 3: "Challenging" };
+const LEVELS = { 1: "Accessible", 2: "Moderate", 3: "Challenging", 4: "Advanced (college-level)" };
 
-// level: 1 Accessible, 2 Moderate, 3 Challenging (approximate, for grades 9–12)
+// Special categories. To add or remove a book, edit its exact title in these lists.
+const CATEGORIES = {
+  hidden: {
+    label: "Hidden Treasures", icon: "💎",
+    blurb: "Books critics love that fewer readers have discovered.",
+    titles: [
+      "The Country of the Pointed Firs", "Summer",
+      "Passing", "Bread Givers", "Another Brooklyn",
+      "Cane", "The Heart Is a Lonely Hunter",
+      "Prodigal Summer", "Gap Creek", "Storming Heaven", "Where the Lilies Bloom",
+      "Winesburg, Ohio", "Maud Martha", "Mrs. Bridge",
+      "O Pioneers!", "Plainsong", "The Grass Dancer", "Winter in the Blood",
+      "...And the Earth Did Not Devour Him", "House Made of Dawn", "Death Comes for the Archbishop", "Red Sky at Morning",
+      "Cannery Row", "Under the Feet of Jesus", "Ask the Dust", "The Day of the Locust",
+      "Housekeeping", "No-No Boy",
+      "Two Old Women", "Shark Dialogues", "Wild Meat and the Bully Burgers", "Sharks in the Time of Saviors"
+    ]
+  },
+  page: {
+    label: "Page-Turners", icon: "⚡",
+    blurb: "Fun, fast-paced books that are hard to put down.",
+    titles: [
+      "We Have Always Lived in the Castle", "Shutter Island", "Carrie", "We Were Liars", "The Chocolate War",
+      "Speak", "Monster", "Kindred", "The Perks of Being a Wallflower",
+      "Dear Martin", "The Help", "Where the Crawdads Sing", "The Underground Railroad", "Looking for Alaska",
+      "Winter's Bone", "Serena", "The Hunger Games", "True Grit", "The Book Woman of Troublesome Creek",
+      "The Adventures of Tom Sawyer", "The Fault in Our Stars", "Dark Matter", "Ordinary Grace", "Little Fires Everywhere",
+      "Shane", "The Round House", "The Outsiders", "Eleanor & Park", "In Cold Blood", "Peace Like a River",
+      "The Bean Trees", "Aristotle and Dante Discover the Secrets of the Universe", "The Monkey Wrench Gang", "Holes", "No Country for Old Men",
+      "Of Mice and Men", "American Born Chinese", "Parable of the Sower", "The Big Sleep", "Mexican WhiteBoy", "Thirteen Reasons Why",
+      "The Absolutely True Diary of a Part-Time Indian", "Snow Falling on Cedars", "Twilight", "Where'd You Go, Bernadette", "The Boys in the Boat",
+      "Under the Blood-Red Sun", "The Call of the Wild", "The Great Alone", "Into the Wild"
+    ]
+  },
+  next: {
+    label: "Next Level", icon: "🎓",
+    blurb: "A step up from high school reading: rich, demanding books for when you want a challenge.",
+    titles: [
+      "Moby-Dick", "The House of the Seven Gables",
+      "Invisible Man", "The Brief Wondrous Life of Oscar Wao",
+      "The Sound and the Fury", "All the King's Men", "The Known World",
+      "Look Homeward, Angel", "Lark and Termite",
+      "Beloved", "The Corrections", "Main Street", "Song of Solomon",
+      "Winter in the Blood", "Angle of Repose",
+      "Ceremony", "Blood Meridian",
+      "The Woman Warrior", "The Sympathizer",
+      "Sometimes a Great Notion", "The Living",
+      "From Here to Eternity", "Hawaii"
+    ]
+  }
+};
+
+// level: 1 Accessible, 2 Moderate, 3 Challenging, 4 Advanced (approximate, for grades 9–12)
 const BOOKS = [
   // ---- New England ----
   { title: "The Scarlet Letter", author: "Nathaniel Hawthorne", year: 1850, form: "Novel", region: "newengland", level: 3,
@@ -387,8 +458,234 @@ const BOOKS = [
   { title: "Moloka'i", author: "Alan Brennert", year: 2003, form: "Novel", region: "akhi", level: 2,
     place: "Kalaupapa, Molokaʻi, Hawaiʻi", lat: 21.18, lng: -156.98, tags: ["historical","justice","coming","family"] },
   { title: "Under the Blood-Red Sun", author: "Graham Salisbury", year: 1994, form: "Novel", region: "akhi", level: 1,
-    place: "Oʻahu, Hawaiʻi (1941)", lat: 21.40, lng: -157.95, tags: ["historical","friendship","identity","coming"] }
+    place: "Oʻahu, Hawaiʻi (1941)", lat: 21.40, lng: -157.95, tags: ["historical","friendship","identity","coming"] },
+
+  /* ---------- Expansion: popular curriculum titles, frequently challenged books, and special picks ---------- */
+
+  // ---- New England ----
+  { title: "The Crucible", author: "Arthur Miller", year: 1953, form: "Play", region: "newengland", level: 2,
+    place: "Salem, Massachusetts (1692)", lat: 42.52, lng: -70.90, tags: ["historical","justice","dark"] },
+  { title: "Our Town", author: "Thornton Wilder", year: 1938, form: "Play", region: "newengland", level: 1,
+    place: "Grover's Corners (fictional), New Hampshire", lat: 42.87, lng: -71.95, tags: ["smalltown","family","structure"] },
+  { title: "The Witch of Blackbird Pond", author: "Elizabeth George Speare", year: 1958, form: "Novel", region: "newengland", level: 1,
+    place: "Wethersfield, Connecticut (1687)", lat: 41.71, lng: -72.65, tags: ["historical","coming","justice"] },
+  { title: "A Prayer for Owen Meany", author: "John Irving", year: 1989, form: "Novel", region: "newengland", level: 3,
+    place: "Gravesend (fictional), New Hampshire", lat: 43.05, lng: -70.80, tags: ["friendship","humor","coming","historical"] },
+  { title: "The Country of the Pointed Firs", author: "Sarah Orne Jewett", year: 1896, form: "Linked sketches", region: "newengland", level: 2,
+    place: "Dunnet Landing (fictional), coastal Maine", lat: 43.85, lng: -69.55, tags: ["smalltown","nature","structure"] },
+  { title: "Summer", author: "Edith Wharton", year: 1917, form: "Novel", region: "newengland", level: 2,
+    place: "North Dormer (fictional), Berkshire hills, Massachusetts", lat: 42.60, lng: -73.10, tags: ["coming","love","smalltown"] },
+  { title: "Shutter Island", author: "Dennis Lehane", year: 2003, form: "Novel", region: "newengland", level: 1,
+    place: "An island hospital in Boston Harbor (1954)", lat: 42.32, lng: -70.95, tags: ["mystery","dark","historical"] },
+  { title: "Carrie", author: "Stephen King", year: 1974, form: "Novel", region: "newengland", level: 1,
+    place: "Chamberlain (fictional), Maine", lat: 44.10, lng: -70.20, tags: ["dark","magical","coming","structure"] },
+  { title: "We Were Liars", author: "E. Lockhart", year: 2014, form: "Novel", region: "newengland", level: 1,
+    place: "A private island off Martha's Vineyard, Massachusetts", lat: 41.35, lng: -70.75, tags: ["mystery","family","love"] },
+  { title: "The Chocolate War", author: "Robert Cormier", year: 1974, form: "Novel", region: "newengland", level: 1,
+    place: "Trinity School (fictional), Massachusetts", lat: 42.53, lng: -71.76, tags: ["coming","dark","justice"] },
+  { title: "The Bell Jar", author: "Sylvia Plath", year: 1963, form: "Novel", region: "newengland", level: 2,
+    place: "New York City, then suburban Boston", lat: 42.30, lng: -71.29, tags: ["coming","dark","identity"] },
+  { title: "The House of the Seven Gables", author: "Nathaniel Hawthorne", year: 1851, form: "Novel", region: "newengland", level: 4,
+    place: "Salem, Massachusetts", lat: 42.53, lng: -70.87, tags: ["dark","family","historical","magical"] },
+
+  // ---- New York & Mid-Atlantic ----
+  { title: "Invisible Man", author: "Ralph Ellison", year: 1952, form: "Novel", region: "midatlantic", level: 4,
+    place: "Harlem, New York City", lat: 40.81, lng: -73.95, tags: ["identity","justice","structure"] },
+  { title: "Death of a Salesman", author: "Arthur Miller", year: 1949, form: "Play", region: "midatlantic", level: 1,
+    place: "Brooklyn, New York", lat: 40.62, lng: -73.97, tags: ["family","dark","structure"] },
+  { title: "Monster", author: "Walter Dean Myers", year: 1999, form: "Novel (screenplay format)", region: "midatlantic", level: 1,
+    place: "Harlem, New York City", lat: 40.825, lng: -73.94, tags: ["justice","structure","mystery"] },
+  { title: "Go Tell It on the Mountain", author: "James Baldwin", year: 1953, form: "Novel", region: "midatlantic", level: 3,
+    place: "Harlem, New York City (1935)", lat: 40.80, lng: -73.935, tags: ["family","identity","lyrical","coming"] },
+  { title: "Kindred", author: "Octavia E. Butler", year: 1979, form: "Novel", region: "midatlantic", level: 1,
+    place: "A plantation on Maryland's Eastern Shore (and 1970s Los Angeles)", lat: 38.77, lng: -76.08, tags: ["magical","historical","justice"] },
+  { title: "Passing", author: "Nella Larsen", year: 1929, form: "Novella", region: "midatlantic", level: 2,
+    place: "Harlem, New York City (1920s)", lat: 40.815, lng: -73.96, tags: ["identity","justice","dark"] },
+  { title: "Bread Givers", author: "Anzia Yezierska", year: 1925, form: "Novel", region: "midatlantic", level: 2,
+    place: "Lower East Side, New York City", lat: 40.715, lng: -73.985, tags: ["identity","family","coming"] },
+  { title: "The Brief Wondrous Life of Oscar Wao", author: "Junot Díaz", year: 2007, form: "Novel", region: "midatlantic", level: 4,
+    place: "Paterson, New Jersey (and the Dominican Republic)", lat: 40.92, lng: -74.17, tags: ["identity","humor","structure","family"] },
+  { title: "The Perks of Being a Wallflower", author: "Stephen Chbosky", year: 1999, form: "Novel", region: "midatlantic", level: 1,
+    place: "Suburbs of Pittsburgh, Pennsylvania", lat: 40.40, lng: -80.05, tags: ["coming","friendship","structure"] },
+  { title: "Ragtime", author: "E. L. Doctorow", year: 1975, form: "Novel", region: "midatlantic", level: 3,
+    place: "New Rochelle and New York City (1900s)", lat: 40.91, lng: -73.78, tags: ["historical","justice","structure"] },
+
+  // ---- The Deep South ----
+  { title: "I Know Why the Caged Bird Sings", author: "Maya Angelou", year: 1969, form: "Memoir", region: "south", level: 2,
+    place: "Stamps, Arkansas", lat: 33.36, lng: -93.50, tags: ["coming","justice","identity","lyrical"] },
+  { title: "The Help", author: "Kathryn Stockett", year: 2009, form: "Novel", region: "south", level: 1,
+    place: "Jackson, Mississippi (1962)", lat: 32.30, lng: -90.18, tags: ["justice","historical","friendship"] },
+  { title: "The Awakening", author: "Kate Chopin", year: 1899, form: "Novella", region: "south", level: 2,
+    place: "Grand Isle and New Orleans, Louisiana", lat: 29.24, lng: -90.00, tags: ["love","identity","dark"] },
+  { title: "A Good Man Is Hard to Find", author: "Flannery O'Connor", year: 1955, form: "Short stories", region: "south", level: 2,
+    place: "Rural Georgia", lat: 33.08, lng: -83.23, tags: ["dark","humor","smalltown"] },
+  { title: "As I Lay Dying", author: "William Faulkner", year: 1930, form: "Novel", region: "south", level: 3,
+    place: "Yoknapatawpha County (fictional), Mississippi", lat: 34.25, lng: -89.35, tags: ["family","structure","adventure","dark"] },
+  { title: "All the King's Men", author: "Robert Penn Warren", year: 1946, form: "Novel", region: "south", level: 4,
+    place: "A Southern state capital (based on Baton Rouge, Louisiana)", lat: 30.45, lng: -91.19, tags: ["justice","historical","dark"] },
+  { title: "Cane", author: "Jean Toomer", year: 1923, form: "Stories, poems & drama", region: "south", level: 3,
+    place: "Rural Georgia (and Washington, D.C.)", lat: 32.5, lng: -82.9, tags: ["structure","lyrical","identity"] },
+  { title: "The Heart Is a Lonely Hunter", author: "Carson McCullers", year: 1940, form: "Novel", region: "south", level: 2,
+    place: "A Georgia mill town (based on Columbus)", lat: 32.46, lng: -84.99, tags: ["coming","smalltown","justice","friendship"] },
+  { title: "Where the Crawdads Sing", author: "Delia Owens", year: 2018, form: "Novel", region: "south", level: 1,
+    place: "Marsh near Barkley Cove (fictional), North Carolina coast", lat: 34.72, lng: -76.66, tags: ["mystery","nature","love","coming"] },
+  { title: "The Underground Railroad", author: "Colson Whitehead", year: 2016, form: "Novel", region: "south", level: 2,
+    place: "A Georgia plantation, then north through the Carolinas", lat: 31.6, lng: -83.6, tags: ["magical","historical","justice","adventure"] },
+  { title: "Looking for Alaska", author: "John Green", year: 2005, form: "Novel", region: "south", level: 1,
+    place: "Culver Creek boarding school (fictional), Alabama", lat: 33.0, lng: -86.8, tags: ["coming","friendship","mystery"] },
+  { title: "Sing, Unburied, Sing", author: "Jesmyn Ward", year: 2017, form: "Novel", region: "south", level: 2,
+    place: "Bois Sauvage (fictional) to Parchman prison, Mississippi", lat: 30.45, lng: -89.2, tags: ["magical","family","justice","adventure"] },
+  { title: "The Known World", author: "Edward P. Jones", year: 2003, form: "Novel", region: "south", level: 4,
+    place: "Manchester County (fictional), Virginia (1850s)", lat: 37.6, lng: -77.9, tags: ["historical","justice","structure","family"] },
+
+  // ---- Appalachia & the Ozarks ----
+  { title: "Serena", author: "Ron Rash", year: 2008, form: "Novel", region: "appalachia", level: 2,
+    place: "Logging camps in the North Carolina mountains (1929)", lat: 35.55, lng: -83.25, tags: ["dark","historical","nature"] },
+  { title: "The Hunger Games", author: "Suzanne Collins", year: 2008, form: "Novel", region: "appalachia", level: 1,
+    place: "District 12, a future Appalachian coal region", lat: 37.80, lng: -81.20, tags: ["adventure","magical","justice","coming"] },
+  { title: "True Grit", author: "Charles Portis", year: 1968, form: "Novel", region: "appalachia", level: 1,
+    place: "Fort Smith, Arkansas, into Indian Territory", lat: 35.39, lng: -94.40, tags: ["adventure","humor","historical","coming"] },
+  { title: "Gap Creek", author: "Robert Morgan", year: 1999, form: "Novel", region: "appalachia", level: 2,
+    place: "Mountains of upstate South Carolina (1890s)", lat: 35.05, lng: -82.6, tags: ["family","historical","nature","love"] },
+  { title: "Storming Heaven", author: "Denise Giardina", year: 1987, form: "Novel", region: "appalachia", level: 2,
+    place: "Coal camps of southern West Virginia", lat: 37.70, lng: -82.10, tags: ["justice","historical","structure"] },
+  { title: "Where the Lilies Bloom", author: "Vera and Bill Cleaver", year: 1969, form: "Novel", region: "appalachia", level: 1,
+    place: "Trial Valley (fictional), Great Smoky Mountains, North Carolina", lat: 35.50, lng: -83.40, tags: ["family","nature","coming"] },
+  { title: "A Death in the Family", author: "James Agee", year: 1957, form: "Novel", region: "appalachia", level: 3,
+    place: "Knoxville, Tennessee (1915)", lat: 35.96, lng: -83.92, tags: ["family","lyrical","coming"] },
+  { title: "Lark and Termite", author: "Jayne Anne Phillips", year: 2009, form: "Novel", region: "appalachia", level: 4,
+    place: "Winfield, West Virginia (and wartime Korea)", lat: 38.53, lng: -81.89, tags: ["family","lyrical","structure","magical"] },
+  { title: "The Book Woman of Troublesome Creek", author: "Kim Michele Richardson", year: 2019, form: "Novel", region: "appalachia", level: 1,
+    place: "Troublesome Creek, eastern Kentucky (1936)", lat: 37.35, lng: -83.05, tags: ["historical","justice","identity","love"] },
+
+  // ---- The Midwest ----
+  { title: "The Jungle", author: "Upton Sinclair", year: 1906, form: "Novel", region: "midwest", level: 3,
+    place: "Packingtown, Chicago, Illinois", lat: 41.81, lng: -87.67, tags: ["justice","historical","identity"] },
+  { title: "Ordinary People", author: "Judith Guest", year: 1976, form: "Novel", region: "midwest", level: 2,
+    place: "Lake Forest, Illinois", lat: 42.26, lng: -87.84, tags: ["family","coming","dark"] },
+  { title: "The Corrections", author: "Jonathan Franzen", year: 2001, form: "Novel", region: "midwest", level: 4,
+    place: "St. Jude (fictional), a Midwestern suburb", lat: 38.63, lng: -90.35, tags: ["family","humor","structure"] },
+  { title: "Main Street", author: "Sinclair Lewis", year: 1920, form: "Novel", region: "midwest", level: 4,
+    place: "Gopher Prairie (based on Sauk Centre), Minnesota", lat: 45.74, lng: -94.95, tags: ["smalltown","humor","love"] },
+  { title: "Maud Martha", author: "Gwendolyn Brooks", year: 1953, form: "Vignettes", region: "midwest", level: 1,
+    place: "South Side, Chicago, Illinois", lat: 41.79, lng: -87.64, tags: ["coming","lyrical","identity","structure"] },
+  { title: "Mrs. Bridge", author: "Evan S. Connell", year: 1959, form: "Novel (vignettes)", region: "midwest", level: 2,
+    place: "Kansas City, Missouri", lat: 39.03, lng: -94.59, tags: ["family","humor","structure"] },
+  { title: "The Fault in Our Stars", author: "John Green", year: 2012, form: "Novel", region: "midwest", level: 1,
+    place: "Indianapolis, Indiana", lat: 39.77, lng: -86.16, tags: ["love","humor","coming"] },
+  { title: "Dark Matter", author: "Blake Crouch", year: 2016, form: "Novel", region: "midwest", level: 1,
+    place: "Chicago, Illinois", lat: 41.92, lng: -87.70, tags: ["magical","mystery","family"] },
+  { title: "Song of Solomon", author: "Toni Morrison", year: 1977, form: "Novel", region: "midwest", level: 4,
+    place: "An unnamed Michigan city, then rural Virginia", lat: 43.0, lng: -84.5, tags: ["identity","magical","family","adventure"] },
+  { title: "Ordinary Grace", author: "William Kent Krueger", year: 2013, form: "Novel", region: "midwest", level: 1,
+    place: "New Bremen (fictional), Minnesota (1961)", lat: 44.30, lng: -94.40, tags: ["mystery","coming","smalltown","family"] },
+  { title: "Little Fires Everywhere", author: "Celeste Ng", year: 2017, form: "Novel", region: "midwest", level: 1,
+    place: "Shaker Heights, Ohio", lat: 41.47, lng: -81.54, tags: ["family","identity","mystery"] },
+
+  // ---- Great Plains & Mountain West ----
+  { title: "Eleanor & Park", author: "Rainbow Rowell", year: 2012, form: "Novel", region: "plains", level: 1,
+    place: "Omaha, Nebraska (1986)", lat: 41.26, lng: -95.94, tags: ["love","coming","family"] },
+  { title: "In Cold Blood", author: "Truman Capote", year: 1966, form: "Nonfiction novel", region: "plains", level: 2,
+    place: "Holcomb, Kansas", lat: 37.99, lng: -100.99, tags: ["mystery","dark","justice","smalltown"] },
+  { title: "Little House on the Prairie", author: "Laura Ingalls Wilder", year: 1935, form: "Novel", region: "plains", level: 1,
+    place: "Near Independence, Kansas (1870)", lat: 37.22, lng: -95.71, tags: ["historical","family","nature"] },
+  { title: "Love Medicine", author: "Louise Erdrich", year: 1984, form: "Linked stories", region: "plains", level: 3,
+    place: "Ojibwe reservation, North Dakota", lat: 48.95, lng: -100.0, tags: ["structure","identity","family"] },
+  { title: "Angle of Repose", author: "Wallace Stegner", year: 1971, form: "Novel", region: "plains", level: 4,
+    place: "Mining towns of Colorado and Idaho (1870s–1890s)", lat: 39.25, lng: -106.29, tags: ["historical","family","structure","love"] },
+  { title: "The Grass Dancer", author: "Susan Power", year: 1994, form: "Novel", region: "plains", level: 2,
+    place: "Standing Rock Reservation, North Dakota", lat: 46.10, lng: -100.70, tags: ["identity","magical","structure"] },
+  { title: "Fools Crow", author: "James Welch", year: 1986, form: "Novel", region: "plains", level: 3,
+    place: "Blackfeet (Pikuni) country, Montana (1870)", lat: 48.0, lng: -112.5, tags: ["historical","identity","nature"] },
+  { title: "Peace Like a River", author: "Leif Enger", year: 2001, form: "Novel", region: "plains", level: 1,
+    place: "Minnesota to the North Dakota Badlands", lat: 46.95, lng: -103.45, tags: ["adventure","family","magical"] },
+
+  // ---- Texas & the Southwest ----
+  { title: "Blood Meridian", author: "Cormac McCarthy", year: 1985, form: "Novel", region: "southwest", level: 4,
+    place: "Texas–Mexico borderlands (1849)", lat: 30.5, lng: -104.5, tags: ["dark","adventure","lyrical","historical"] },
+  { title: "House Made of Dawn", author: "N. Scott Momaday", year: 1968, form: "Novel", region: "southwest", level: 3,
+    place: "Jemez Pueblo, New Mexico (and Los Angeles)", lat: 35.61, lng: -106.73, tags: ["identity","lyrical","structure","nature"] },
+  { title: "Death Comes for the Archbishop", author: "Willa Cather", year: 1927, form: "Novel", region: "southwest", level: 3,
+    place: "Santa Fe, New Mexico (1850s)", lat: 35.69, lng: -105.94, tags: ["historical","nature","structure"] },
+  { title: "Woman Hollering Creek", author: "Sandra Cisneros", year: 1991, form: "Short stories", region: "southwest", level: 2,
+    place: "San Antonio, Texas, and the border", lat: 29.42, lng: -98.49, tags: ["identity","structure","love"] },
+  { title: "The Monkey Wrench Gang", author: "Edward Abbey", year: 1975, form: "Novel", region: "southwest", level: 2,
+    place: "Canyon country of Utah and Arizona", lat: 37.0, lng: -110.9, tags: ["humor","adventure","nature"] },
+  { title: "Holes", author: "Louis Sachar", year: 1998, form: "Novel", region: "southwest", level: 1,
+    place: "Camp Green Lake (fictional), Texas desert", lat: 31.9, lng: -102.6, tags: ["adventure","humor","mystery","structure"] },
+  { title: "Red Sky at Morning", author: "Richard Bradford", year: 1968, form: "Novel", region: "southwest", level: 1,
+    place: "Corazón Sagrado (fictional), northern New Mexico (1944)", lat: 36.2, lng: -105.9, tags: ["coming","humor","identity"] },
+  { title: "No Country for Old Men", author: "Cormac McCarthy", year: 2005, form: "Novel", region: "southwest", level: 2,
+    place: "West Texas border country (1980)", lat: 30.36, lng: -103.66, tags: ["mystery","dark","adventure"] },
+  { title: "Stargirl", author: "Jerry Spinelli", year: 2000, form: "Novel", region: "southwest", level: 1,
+    place: "Mica (fictional), Arizona", lat: 33.4, lng: -111.9, tags: ["coming","friendship","love"] },
+
+  // ---- California ----
+  { title: "Farewell to Manzanar", author: "Jeanne Wakatsuki Houston & James D. Houston", year: 1973, form: "Memoir", region: "california", level: 1,
+    place: "Manzanar incarceration camp, Owens Valley, California", lat: 36.73, lng: -118.15, tags: ["historical","justice","identity","family"] },
+  { title: "The Big Sleep", author: "Raymond Chandler", year: 1939, form: "Novel", region: "california", level: 2,
+    place: "Los Angeles, California", lat: 34.06, lng: -118.30, tags: ["mystery","dark"] },
+  { title: "Esperanza Rising", author: "Pam Muñoz Ryan", year: 2000, form: "Novel", region: "california", level: 1,
+    place: "Farm labor camp near Arvin, California (1930s)", lat: 35.21, lng: -118.83, tags: ["historical","family","identity","coming"] },
+  { title: "The Woman Warrior", author: "Maxine Hong Kingston", year: 1976, form: "Memoir", region: "california", level: 4,
+    place: "Stockton, California", lat: 37.96, lng: -121.29, tags: ["identity","structure","magical","family"] },
+  { title: "Mexican WhiteBoy", author: "Matt de la Peña", year: 2008, form: "Novel", region: "california", level: 1,
+    place: "San Diego, California", lat: 32.72, lng: -117.16, tags: ["coming","identity","friendship"] },
+  { title: "Thirteen Reasons Why", author: "Jay Asher", year: 2007, form: "Novel", region: "california", level: 1,
+    place: "Crestmont (fictional), California", lat: 37.0, lng: -120.6, tags: ["mystery","dark","structure"] },
+  { title: "The Sympathizer", author: "Viet Thanh Nguyen", year: 2015, form: "Novel", region: "california", level: 4,
+    place: "Los Angeles, California (and Vietnam)", lat: 34.00, lng: -118.10, tags: ["identity","historical","dark","humor"] },
+  { title: "Ask the Dust", author: "John Fante", year: 1939, form: "Novel", region: "california", level: 2,
+    place: "Bunker Hill, Los Angeles", lat: 34.05, lng: -118.25, tags: ["identity","love","lyrical"] },
+  { title: "The Day of the Locust", author: "Nathanael West", year: 1939, form: "Novel", region: "california", level: 3,
+    place: "Hollywood, California", lat: 34.10, lng: -118.33, tags: ["dark","humor"] },
+  { title: "There There", author: "Tommy Orange", year: 2018, form: "Novel", region: "california", level: 2,
+    place: "Oakland, California", lat: 37.80, lng: -122.27, tags: ["identity","structure","justice"] },
+
+  // ---- Pacific Northwest ----
+  { title: "Twilight", author: "Stephenie Meyer", year: 2005, form: "Novel", region: "northwest", level: 1,
+    place: "Forks, Washington", lat: 47.95, lng: -124.39, tags: ["love","magical","nature"] },
+  { title: "Where'd You Go, Bernadette", author: "Maria Semple", year: 2012, form: "Novel", region: "northwest", level: 1,
+    place: "Seattle, Washington", lat: 47.65, lng: -122.36, tags: ["humor","family","structure","mystery"] },
+  { title: "The Boys in the Boat", author: "Daniel James Brown", year: 2013, form: "Nonfiction", region: "northwest", level: 2,
+    place: "University of Washington, Seattle (1930s)", lat: 47.66, lng: -122.29, tags: ["historical","friendship","adventure"] },
+  { title: "The Living", author: "Annie Dillard", year: 1992, form: "Novel", region: "northwest", level: 4,
+    place: "Bellingham Bay, Washington (1855–1897)", lat: 48.75, lng: -122.48, tags: ["historical","nature","structure"] },
+  { title: "No-No Boy", author: "John Okada", year: 1957, form: "Novel", region: "northwest", level: 2,
+    place: "Seattle, Washington (1946)", lat: 47.59, lng: -122.31, tags: ["identity","justice","historical"] },
+  { title: "The Lathe of Heaven", author: "Ursula K. Le Guin", year: 1971, form: "Novel", region: "northwest", level: 2,
+    place: "Portland, Oregon (in the near future)", lat: 45.52, lng: -122.68, tags: ["magical","structure","dark"] },
+
+  // ---- Alaska & Hawaiʻi ----
+  { title: "Julie of the Wolves", author: "Jean Craighead George", year: 1972, form: "Novel", region: "akhi", level: 1,
+    place: "North Slope tundra, Alaska", lat: 70.0, lng: -155.0, tags: ["adventure","nature","identity","coming"] },
+  { title: "The Call of the Wild", author: "Jack London", year: 1903, form: "Novel", region: "akhi", level: 1,
+    place: "From Skagway, Alaska, into the Klondike gold fields", lat: 59.45, lng: -135.31, tags: ["adventure","nature"] },
+  { title: "The Great Alone", author: "Kristin Hannah", year: 2018, form: "Novel", region: "akhi", level: 1,
+    place: "Kenai Peninsula, Alaska (1974)", lat: 59.6, lng: -151.5, tags: ["family","dark","nature","love"] },
+  { title: "Into the Wild", author: "Jon Krakauer", year: 1996, form: "Nonfiction", region: "akhi", level: 2,
+    place: "Stampede Trail, near Denali, Alaska", lat: 63.87, lng: -149.77, tags: ["adventure","nature","mystery"] },
+  { title: "Shark Dialogues", author: "Kiana Davenport", year: 1994, form: "Novel", region: "akhi", level: 2,
+    place: "Oʻahu and the islands of Hawaiʻi", lat: 21.30, lng: -157.85, tags: ["family","historical","identity","magical"] },
+  { title: "Wild Meat and the Bully Burgers", author: "Lois-Ann Yamanaka", year: 1996, form: "Novel", region: "akhi", level: 2,
+    place: "Hilo, Hawaiʻi Island", lat: 19.72, lng: -155.08, tags: ["coming","identity","humor"] },
+  { title: "From Here to Eternity", author: "James Jones", year: 1951, form: "Novel", region: "akhi", level: 4,
+    place: "Schofield Barracks, Oʻahu (1941)", lat: 21.50, lng: -158.06, tags: ["historical","dark","love"] },
+  { title: "Sharks in the Time of Saviors", author: "Kawai Strong Washburn", year: 2020, form: "Novel", region: "akhi", level: 3,
+    place: "Waipiʻo Valley, Hawaiʻi Island", lat: 20.12, lng: -155.59, tags: ["magical","family","identity"] },
+  { title: "Hawaii", author: "James A. Michener", year: 1959, form: "Novel", region: "akhi", level: 4,
+    place: "Lahaina, Maui, and across the islands", lat: 20.88, lng: -156.68, tags: ["historical","family","structure"] }
 ].map((book, i) => ({ ...book, id: i }));   // give every book a number id
+
+// Attach each book's special categories, and treat every Next Level book as "Advanced"
+BOOKS.forEach(b => {
+  b.cats = Object.keys(CATEGORIES).filter(c => CATEGORIES[c].titles.includes(b.title));
+  if (b.cats.includes("next")) b.level = 4;
+});
+// Teacher check: warn (in the browser console) about category titles that don't match a book exactly
+Object.values(CATEGORIES).forEach(c => c.titles.forEach(t => {
+  if (!BOOKS.some(b => b.title === t)) console.warn("Category title not found in BOOKS:", t);
+}));
 
 // Sample reader: someone who only reads Southern books
 const SAMPLE_TITLES = ["To Kill a Mockingbird", "The Secret Life of Bees", "Their Eyes Were Watching God"];
@@ -398,6 +695,7 @@ const SAMPLE_TITLES = ["To Kill a Mockingbird", "The Secret Life of Bees", "Thei
    ========================================================= */
 const selected = new Set();   // ids of books the student checked
 const altIndex = {};          // region key → which suggestion to show for that region
+let mode = "best";            // "best", or a category key: "hidden", "page", "next"
 
 const $ = id => document.getElementById(id);
 
@@ -409,15 +707,27 @@ function chip(regionKey) {
   return `<span class="chip" style="background:${r.color}">${r.name}</span>`;
 }
 
-// How similar two books are: shared style tags (0–1), minus a bit per reading-level step apart
-function similarity(a, b) {
+// Category badges, e.g. "💎 Hidden Treasure". short=true shows just the icon (with hidden text for screen readers)
+function badges(book, short = false) {
+  return book.cats.map(c => {
+    const cat = CATEGORIES[c];
+    return short
+      ? `<span class="badge" title="${cat.label}">${cat.icon}<span class="sr-only"> ${cat.label}</span></span>`
+      : `<span class="badge">${cat.icon} ${cat.label}</span>`;
+  }).join(" ");
+}
+
+// How similar two books are: shared style tags (0–1), minus a bit per reading-level step apart.
+// In Next Level mode the level gap is the point, so it isn't penalized.
+function similarity(a, b, ignoreLevel = false) {
   const shared = a.tags.filter(t => b.tags.includes(t));
   const union = new Set([...a.tags, ...b.tags]).size;
-  const score = shared.length / union - 0.15 * Math.abs(a.level - b.level);
-  return { score, shared };
+  const penalty = ignoreLevel ? 0 : 0.15 * Math.abs(a.level - b.level);
+  return { score: shared.length / union - penalty, shared };
 }
 
 function levelText(book, match) {
+  if (mode === "next") return `A step up: ${LEVELS[book.level]} reading.`;
   const diff = book.level - match.level;
   const name = LEVELS[book.level];
   if (diff === 0)  return `Same reading level (${name}).`;
@@ -442,10 +752,11 @@ function getSuggestions() {
   BOOKS.forEach(candidate => {
     if (selected.has(candidate.id)) return;
     if (!coveredAll && readRegions.has(candidate.region)) return;   // only NEW regions
+    if (mode !== "best" && !candidate.cats.includes(mode)) return;   // only the chosen category
 
     let best = null;
     read.forEach(liked => {
-      const s = similarity(candidate, liked);
+      const s = similarity(candidate, liked, mode === "next");
       if (!best || s.score > best.score) best = { ...s, match: liked };
     });
     (byRegion[candidate.region] ||= []).push({ book: candidate, ...best });
@@ -474,7 +785,7 @@ function renderCatalog() {
       <li><label>
         <input type="checkbox" data-id="${b.id}" ${selected.has(b.id) ? "checked" : ""}>
         <span><strong>${b.title}</strong><br>
-          <small>${b.author} · ${b.year}</small> ${chip(b.region)}</span>
+          <small>${b.author} · ${b.year}</small> ${chip(b.region)} ${badges(b, true)}</span>
       </label></li>`).join("")
     : `<li class="empty" style="padding:.75rem">No books match. Try a different search.</li>`;
 }
@@ -503,9 +814,14 @@ function renderSuggestions({ read, groups, coveredAll }) {
     box.innerHTML = "";
     return [];
   }
-  intro.textContent = coveredAll
-    ? "Wow, you've read from every region! Here are more close matches from anywhere."
-    : `Here's the best match from each of the ${groups.length} regions you haven't read yet, closest matches first.`;
+  const kind = mode === "best" ? "best match" : `best ${CATEGORIES[mode].label.replace(/s$/, "")} pick`;
+  if (groups.length === 0) {
+    intro.textContent = "No books in this category are left in your unexplored regions. Try another button above.";
+  } else {
+    intro.textContent = coveredAll
+      ? `Wow, you've read from every region! Here's the ${kind} from each region.`
+      : `Here's the ${kind} from each of the ${groups.length} regions you haven't read yet, closest matches first.`;
+  }
 
   const shown = [];
   box.innerHTML = groups.map(({ region, picks }) => {
@@ -519,6 +835,7 @@ function renderSuggestions({ read, groups, coveredAll }) {
       <article class="sug" style="--c:${r.color}">
         <div>${chip(region)}</div>
         <h3>${p.book.title}</h3>
+        ${p.book.cats.length ? `<div>${badges(p.book)}</div>` : ""}
         <p class="by">${p.book.author}, ${p.book.year} · ${p.book.form}</p>
         <p><strong>Setting:</strong> ${p.book.place}</p>
         <p><strong>Why this book?</strong> ${why} ${levelText(p.book, p.match)}</p>
@@ -554,7 +871,7 @@ function initMap() {
 }
 
 function popupHtml(b, label) {
-  return `<strong>${b.title}</strong><br>${b.author}<br><em>${b.place}</em><br>${chip(b.region)} <small>${label}</small>`;
+  return `<strong>${b.title}</strong><br>${b.author}<br><em>${b.place}</em><br>${chip(b.region)} ${badges(b, true)} <small>${label}</small>`;
 }
 
 function renderMap(read, suggested) {
@@ -642,6 +959,21 @@ $("suggestions").addEventListener("click", e => {
   }
 });
 
+function setMode(newMode) {
+  mode = newMode;
+  Object.keys(altIndex).forEach(k => delete altIndex[k]);
+  document.querySelectorAll(".modes button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  $("modeHelp").textContent = mode === "best"
+    ? "The closest match in style and reading level from each new region."
+    : `${CATEGORIES[mode].icon} ${CATEGORIES[mode].blurb}`;
+  update();
+}
+document.querySelector(".modes").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (btn) setMode(btn.dataset.mode);
+});
+
 /* =========================================================
    START
    ========================================================= */
@@ -650,7 +982,7 @@ Object.entries(REGIONS).forEach(([k, r]) => {
 });
 initMap();
 renderCatalog();
-update();
+setMode("best");
 </script>
 </body>
 </html>

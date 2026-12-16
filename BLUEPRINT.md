@@ -7,13 +7,14 @@ A book map that helps high school students (grades 9–12) who love one region's
 - **Users:** high school students (grades 9–12), on their own or in an ELA class; teachers who demo it or edit the catalog.
 - **Device:** laptop or desktop browser.
 - **Flow:**
-  1. Search or filter a built-in catalog of about 75 American books and check off the ones the student has read and enjoyed.
+  1. Search or filter a built-in catalog of 172 American books (popular curriculum titles, frequently challenged books, and special picks) and check off the ones the student has read and enjoyed.
   2. A map shows where each story takes place (● dots, colored by region).
   3. A tally shows "You've explored X of 10 regions."
   4. Suggestions show the best-matching book from each region the student *hasn't* read yet (★ on the map), with:
      - why it matches (shared style tags plus the reading level compared to a book they liked)
      - that region's "hallmarks," meaning what makes its literature distinctive
-  5. Buttons: "Show on map," "Another pick from this region," and "I've read this."
+  5. Category buttons switch the suggestions between **Best matches**, **💎 Hidden Treasures** (acclaimed but less-read), **⚡ Page-Turners** (fun, fast-paced), and **🎓 Next Level** (a step above high school reading). Every region has at least two picks in each category.
+  6. Buttons: "Show on map," "Another pick from this region," and "I've read this."
 - **What students walk away with:** a short, personal "next reads" list from new regions.
 - **Memory between visits:** none in v1. Nothing is saved or sent anywhere.
 
@@ -23,8 +24,9 @@ A single `index.html` (HTML/CSS/JS) published on GitHub Pages.
 - If the map can't load (for example, offline), the lists and suggestions still work.
 
 ## How matching works (simple and editable)
-- Each book has: setting, latitude/longitude, region, level (1 Accessible / 2 Moderate / 3 Challenging), form, and 2–5 style tags.
+- Each book has: setting, latitude/longitude, region, level (1 Accessible / 2 Moderate / 3 Challenging / 4 Advanced), form, and 2–5 style tags.
 - Similarity is the share of style tags two books have in common, minus a small penalty for each step of difference in reading level.
+- Category membership lives in the `CATEGORIES` lists (by exact title). Next Level books are automatically treated as Advanced, and their level gap isn't penalized.
 - Only books from regions the student hasn't read yet are suggested. Once every region is covered, it suggests from anywhere.
 
 ## v1 must-haves
