@@ -54,7 +54,7 @@
   .row .count { margin-right: auto; font-weight: 600; }
   #catalog {
     list-style: none; margin: 0; padding: 0;
-    max-height: 62vh; overflow-y: auto; border-top: 1px solid var(--border);
+    max-height: 55vh; overflow-y: auto; border-top: 1px solid var(--border);
   }
   #catalog li { border-bottom: 1px solid #eee; }
   #catalog label { display: flex; gap: 0.6rem; padding: 0.5rem 0.25rem; cursor: pointer; }
@@ -118,6 +118,31 @@
   }
   #catalog .badge { padding: 0 0.3rem; }
 
+  /* Profile */
+  .profile-btn { width: 100%; margin-top: 0.9rem; padding: 0.75rem; font-size: 1.05rem; font-weight: 700; }
+  #profileCard { border: 2px solid var(--accent); }
+  #profile-h:focus { outline: none; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem; margin: 0.25rem 0 1rem; }
+  .stat { background: #f7f4ee; border-radius: 8px; padding: 0.6rem 0.75rem; }
+  .stat b { display: block; font-size: 1.05rem; }
+  .stat small { color: var(--muted); }
+  .profile-sec { margin: 0 0 1rem; }
+  .profile-sec h3 { margin-bottom: 0.35rem; }
+  .profile-sec p { margin: 0.25rem 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .next-list { margin: 0.4rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.75rem; }
+  .next-list li { padding-left: 0.3rem; }
+  .next-list .role { font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+  .next-list p { margin: 0.15rem 0; font-size: 0.92rem; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #profileCard, #profileCard * { visibility: visible; }
+    #profileCard { position: absolute; left: 0; top: 0; width: 100%; border: none; }
+    .no-print { display: none !important; }
+    .chip { color: #000 !important; background: #fff !important; border: 1px solid #000; }
+  }
+
   footer { max-width: 1400px; margin: 0 auto; padding: 0 1.25rem 2rem; font-size: 0.85rem; color: var(--muted); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
@@ -151,6 +176,7 @@
       <button id="clearBtn" type="button">Clear</button>
     </div>
     <ul id="catalog" aria-label="Book catalog"></ul>
+    <button id="profileBtn" type="button" class="primary profile-btn">Create Region and Reading Profile!</button>
   </section>
 
   <div class="right">
@@ -160,6 +186,12 @@
       <div id="map" role="region" aria-label="Map of story settings"></div>
       <p class="legend"><strong>●</strong> = a book you read &nbsp;&nbsp; <strong>★</strong> = a suggestion &nbsp;&nbsp; (colors match the region names below)</p>
       <div id="tally"></div>
+    </section>
+
+    <!-- PROFILE: appears after clicking "Create Region and Reading Profile!" -->
+    <section class="card" id="profileCard" hidden aria-labelledby="profile-h">
+      <h2 id="profile-h" tabindex="-1">My Region &amp; Reading Profile</h2>
+      <div id="profile" aria-live="polite"></div>
     </section>
 
     <!-- STEP 3: suggestions -->
@@ -251,6 +283,8 @@ const CATEGORIES = {
       "...And the Earth Did Not Devour Him", "House Made of Dawn", "Death Comes for the Archbishop", "Red Sky at Morning",
       "Cannery Row", "Under the Feet of Jesus", "Ask the Dust", "The Day of the Locust",
       "Housekeeping", "No-No Boy",
+      "Ricochet River", "Mink River",
+      "Fair and Tender Ladies", "Butcher's Crossing", "Ordinary Wolves",
       "Two Old Women", "Shark Dialogues", "Wild Meat and the Bully Burgers", "Sharks in the Time of Saviors"
     ]
   },
@@ -267,7 +301,9 @@ const CATEGORIES = {
       "The Bean Trees", "Aristotle and Dante Discover the Secrets of the Universe", "The Monkey Wrench Gang", "Holes", "No Country for Old Men",
       "Of Mice and Men", "American Born Chinese", "Parable of the Sower", "The Big Sleep", "Mexican WhiteBoy", "Thirteen Reasons Why",
       "The Absolutely True Diary of a Part-Time Indian", "Snow Falling on Cedars", "Twilight", "Where'd You Go, Bernadette", "The Boys in the Boat",
-      "Under the Blood-Red Sun", "The Call of the Wild", "The Great Alone", "Into the Wild"
+      "Under the Blood-Red Sun", "The Call of the Wild", "The Great Alone", "Into the Wild",
+      "The Art of Racing in the Rain", "Wild", "The Descendants", "Murder on the Iditarod Trail",
+      "Ready Player One", "News of the World"
     ]
   },
   next: {
@@ -283,7 +319,8 @@ const CATEGORIES = {
       "Ceremony", "Blood Meridian",
       "The Woman Warrior", "The Sympathizer",
       "Sometimes a Great Notion", "The Living",
-      "From Here to Eternity", "Hawaii"
+      "From Here to Eternity", "Hawaii",
+      "The Overstory", "The Yiddish Policemen's Union"
     ]
   }
 };
@@ -674,7 +711,53 @@ const BOOKS = [
   { title: "Sharks in the Time of Saviors", author: "Kawai Strong Washburn", year: 2020, form: "Novel", region: "akhi", level: 3,
     place: "Waipiʻo Valley, Hawaiʻi Island", lat: 20.12, lng: -155.59, tags: ["magical","family","identity"] },
   { title: "Hawaii", author: "James A. Michener", year: 1959, form: "Novel", region: "akhi", level: 4,
-    place: "Lahaina, Maui, and across the islands", lat: 20.88, lng: -156.68, tags: ["historical","family","structure"] }
+    place: "Lahaina, Maui, and across the islands", lat: 20.88, lng: -156.68, tags: ["historical","family","structure"] },
+
+  /* ---------- Balancing: more books for the smaller regions ---------- */
+
+  // ---- Pacific Northwest ----
+  { title: "Reservation Blues", author: "Sherman Alexie", year: 1995, form: "Novel", region: "northwest", level: 2,
+    place: "Spokane Indian Reservation, Washington", lat: 47.86, lng: -118.10, tags: ["magical","humor","identity","friendship"] },
+  { title: "Ricochet River", author: "Robin Cody", year: 1992, form: "Novel", region: "northwest", level: 1,
+    place: "Calamus (fictional), a logging town in the Oregon Cascades", lat: 45.29, lng: -122.33, tags: ["coming","friendship","nature","identity"] },
+  { title: "Mink River", author: "Brian Doyle", year: 2010, form: "Novel", region: "northwest", level: 2,
+    place: "Neawanaka (fictional), Oregon coast", lat: 45.45, lng: -123.95, tags: ["lyrical","smalltown","magical","nature"] },
+  { title: "The Art of Racing in the Rain", author: "Garth Stein", year: 2008, form: "Novel", region: "northwest", level: 1,
+    place: "Seattle, Washington", lat: 47.62, lng: -122.35, tags: ["family","humor","love"] },
+  { title: "Wild", author: "Cheryl Strayed", year: 2012, form: "Memoir", region: "northwest", level: 1,
+    place: "Pacific Crest Trail, through Oregon to the Columbia River", lat: 43.9, lng: -121.9, tags: ["adventure","nature","identity"] },
+  { title: "The Overstory", author: "Richard Powers", year: 2018, form: "Novel", region: "northwest", level: 4,
+    place: "Old-growth forests of Oregon (and across the U.S.)", lat: 44.2, lng: -122.2, tags: ["nature","structure","justice"] },
+
+  // ---- Alaska & Hawaiʻi ----
+  { title: "To the Bright Edge of the World", author: "Eowyn Ivey", year: 2016, form: "Novel", region: "akhi", level: 2,
+    place: "Wolverine River (fictional), Alaska (1885)", lat: 61.8, lng: -145.0, tags: ["historical","adventure","structure","nature"] },
+  { title: "Ordinary Wolves", author: "Seth Kantner", year: 2004, form: "Novel", region: "akhi", level: 2,
+    place: "Northwest Arctic tundra, Alaska", lat: 66.9, lng: -160.0, tags: ["coming","nature","identity"] },
+  { title: "Honolulu", author: "Alan Brennert", year: 2009, form: "Novel", region: "akhi", level: 2,
+    place: "Honolulu, Oʻahu (1910s–1930s)", lat: 21.31, lng: -157.86, tags: ["historical","identity","coming"] },
+  { title: "The Descendants", author: "Kaui Hart Hemmings", year: 2007, form: "Novel", region: "akhi", level: 1,
+    place: "Honolulu and Kauaʻi, Hawaiʻi", lat: 22.05, lng: -159.5, tags: ["family","humor","identity"] },
+  { title: "The Yiddish Policemen's Union", author: "Michael Chabon", year: 2007, form: "Novel", region: "akhi", level: 4,
+    place: "Sitka, Alaska (in an alternate history)", lat: 57.05, lng: -135.33, tags: ["mystery","magical","humor","identity"] },
+  { title: "Murder on the Iditarod Trail", author: "Sue Henry", year: 1991, form: "Novel", region: "akhi", level: 1,
+    place: "The Iditarod sled-dog race trail, Alaska", lat: 62.6, lng: -155.6, tags: ["mystery","adventure","nature"] },
+
+  // ---- Appalachia & the Ozarks ----
+  { title: "The Ballad of Frankie Silver", author: "Sharyn McCrumb", year: 1998, form: "Novel", region: "appalachia", level: 2,
+    place: "Mountains of western North Carolina (1830s and today)", lat: 35.91, lng: -82.07, tags: ["historical","justice","mystery","structure"] },
+  { title: "Fair and Tender Ladies", author: "Lee Smith", year: 1988, form: "Novel (letters)", region: "appalachia", level: 2,
+    place: "Sugar Fork (fictional), mountains of southwest Virginia", lat: 37.0, lng: -82.0, tags: ["structure","family","love","coming"] },
+
+  // ---- Great Plains & Mountain West ----
+  { title: "Ready Player One", author: "Ernest Cline", year: 2011, form: "Novel", region: "plains", level: 1,
+    place: "Oklahoma City, Oklahoma (2045)", lat: 35.47, lng: -97.52, tags: ["magical","adventure","mystery","humor"] },
+  { title: "Butcher's Crossing", author: "John Williams", year: 1960, form: "Novel", region: "plains", level: 2,
+    place: "Butcher's Crossing (fictional), Kansas, to the Colorado Rockies (1870s)", lat: 38.7, lng: -99.3, tags: ["adventure","nature","dark","historical"] },
+
+  // ---- Texas & the Southwest ----
+  { title: "News of the World", author: "Paulette Jiles", year: 2016, form: "Novel", region: "southwest", level: 1,
+    place: "North Texas to San Antonio (1870)", lat: 33.2, lng: -97.6, tags: ["adventure","historical","family"] }
 ].map((book, i) => ({ ...book, id: i }));   // give every book a number id
 
 // Attach each book's special categories, and treat every Next Level book as "Advanced"
@@ -910,6 +993,7 @@ function update() {
   renderTally(result.read);
   const shown = renderSuggestions(result);
   renderMap(result.read, shown);
+  if (!$("profileCard").hidden) renderProfile();   // keep an open profile up to date
 }
 
 /* =========================================================
@@ -933,6 +1017,7 @@ $("sampleBtn").addEventListener("click", () => {
 
 $("clearBtn").addEventListener("click", () => {
   selected.clear();
+  $("profileCard").hidden = true;
   Object.keys(altIndex).forEach(k => delete altIndex[k]);
   renderCatalog(); update();
 });
@@ -957,6 +1042,136 @@ $("suggestions").addEventListener("click", e => {
     selected.add(Number(btn.dataset.id));
     renderCatalog(); update();
   }
+});
+
+/* =========================================================
+   PROFILE + "WHERE TO GO NEXT"
+   ========================================================= */
+const ROLE_LABELS = {
+  page:   "⚡ Your Page-Turner",
+  hidden: "💎 Your Hidden Treasure",
+  next:   "🎓 Your Next Level challenge",
+  gap:    "🧭 Fills a gap on your map"
+};
+
+// Choose 5 books: at least one Next Level, one Hidden Treasure, and one Page-Turner,
+// spread across different regions, with regions the student hasn't read coming first.
+function pickWhereNext(read, counts, topRegions) {
+  const tier = r => !counts[r] ? 0 : topRegions.includes(r) ? 2 : 1;   // 0 = unexplored (best)
+  const candidates = BOOKS.filter(b => !selected.has(b.id)).map(b => {
+    let best = null;
+    read.forEach(liked => {
+      const s = similarity(b, liked, b.cats.includes("next"));
+      if (!best || s.score > best.score) best = { ...s, match: liked };
+    });
+    return { book: b, ...best };
+  });
+
+  const chosen = [];
+  const usedRegions = new Set();
+  function pick(fits, role) {
+    const pool = candidates.filter(c => fits(c) && !chosen.some(x => x.book.id === c.book.id));
+    pool.sort((a, b) =>
+      (usedRegions.has(a.book.region) - usedRegions.has(b.book.region)) ||   // new region on this list first
+      (tier(a.book.region) - tier(b.book.region)) ||                         // then unexplored regions
+      (b.score - a.score));                                                  // then closest match
+    if (pool[0]) { chosen.push({ ...pool[0], role }); usedRegions.add(pool[0].book.region); }
+  }
+  pick(c => c.book.cats.includes("next"), "next");      // rarest category first
+  pick(c => c.book.cats.includes("hidden"), "hidden");
+  pick(c => c.book.cats.includes("page"), "page");
+  while (chosen.length < 5 && chosen.length < candidates.length) pick(() => true, "gap");
+  return chosen;
+}
+
+function renderProfile() {
+  const read = [...selected].map(id => BOOKS[id]);
+  $("profileCard").hidden = false;
+
+  if (read.length === 0) {
+    $("profile").innerHTML = `<p>Check off at least one book you've read and liked, then click the button again.</p>`;
+    return;
+  }
+
+  // Region counts
+  const counts = {};
+  read.forEach(b => counts[b.region] = (counts[b.region] || 0) + 1);
+  const maxN = Math.max(...Object.values(counts));
+  const top = Object.keys(counts).filter(k => counts[k] === maxN);
+  const missing = Object.keys(REGIONS).filter(k => !counts[k]);
+
+  // Favorite styles and usual reading level
+  const tagCount = {};
+  read.forEach(b => b.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1));
+  const favTags = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => TAGS[t]);
+  const levelCount = {};
+  read.forEach(b => levelCount[b.level] = (levelCount[b.level] || 0) + 1);
+  const usualLevel = Object.entries(levelCount).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+
+  const plural = n => n === 1 ? "book" : "books";
+  const topText = top.length === 1
+    ? `You've read the most from ${chip(top[0])} (${maxN} ${plural(maxN)}).`
+    : `It's a tie! You've read ${maxN} ${plural(maxN)} each from ${top.map(chip).join(top.length === 2 ? " and " : ", ")}.`;
+  const topHallmarks = top.map(k => `<p><strong>What you seem to enjoy about ${REGIONS[k].name}:</strong> ${REGIONS[k].hallmarks}</p>`).join("");
+
+  const missingHtml = missing.length
+    ? `<p>You haven't read any books from these ${missing.length} regions yet:</p>
+       <div class="chips">${missing.map(chip).join("")}</div>`
+    : `<p>None. You've read from every region! 🎉</p>`;
+
+  const picks = pickWhereNext(read, counts, top);
+  const listHtml = picks.map(p => {
+    const extra = p.book.cats.filter(c => c !== p.role);
+    const why = p.shared.length
+      ? `Like <em>${p.match.title}</em>, it shares: ${p.shared.map(t => TAGS[t]).join(" · ")}.`
+      : `A fresh flavor compared to <em>${p.match.title}</em>.`;
+    const isNew = !counts[p.book.region] ? " <strong>New region for you!</strong>" : "";
+    return `
+      <li>
+        <div class="role">${ROLE_LABELS[p.role]}</div>
+        <p><strong>${p.book.title}</strong> by ${p.book.author} (${p.book.year}) ${chip(p.book.region)}
+           ${extra.map(c => `<span class="badge">${CATEGORIES[c].icon} ${CATEGORIES[c].label}</span>`).join(" ")}</p>
+        <p><strong>Setting:</strong> ${p.book.place}.${isNew}</p>
+        <p>${why} Reading level: ${LEVELS[p.book.level]}.</p>
+      </li>`;
+  }).join("");
+
+  const explored = Object.keys(counts).length;
+  $("profile").innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${read.length} ${plural(read.length)}</b><small>on your list</small></div>
+      <div class="stat"><b>${explored} of ${Object.keys(REGIONS).length}</b><small>regions explored</small></div>
+      <div class="stat"><b>${LEVELS[usualLevel]}</b><small>your usual reading level</small></div>
+      <div class="stat"><b>${favTags.join(", ")}</b><small>your favorite styles</small></div>
+    </div>
+
+    <div class="profile-sec">
+      <h3>🏠 Your home region</h3>
+      <p>${topText}</p>
+      ${topHallmarks}
+    </div>
+
+    <div class="profile-sec">
+      <h3>🗺️ Blank spots on your map</h3>
+      ${missingHtml}
+    </div>
+
+    <div class="profile-sec">
+      <h3>🧭 Where To Go Next</h3>
+      <p>Five books to fill out your map, picked to match what you already like:</p>
+      <ol class="next-list">${listHtml}</ol>
+    </div>
+
+    <div class="no-print"><button type="button" id="printBtn">Print my profile</button></div>`;
+}
+
+$("profileBtn").addEventListener("click", () => {
+  renderProfile();
+  $("profileCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("profile-h").focus({ preventScroll: true });
+});
+$("profile").addEventListener("click", e => {
+  if (e.target.id === "printBtn") window.print();
 });
 
 function setMode(newMode) {
